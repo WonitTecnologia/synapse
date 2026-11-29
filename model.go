@@ -852,8 +852,6 @@ type CreateAgentRequest struct {
 	StreamMode string `json:"stream_mode,omitempty"`
 	// RuntimeVersion selects the runtime for new conversations. Defaults to v1.
 	RuntimeVersion *string `json:"runtime_version,omitempty"`
-	// FactualProtectionMode selects off (default), shadow or enforce for V2.
-	FactualProtectionMode *string `json:"factual_protection_mode,omitempty"`
 }
 
 // UpdateAgentRequest is used for both full (PUT) and partial (PATCH) agent updates.
@@ -919,8 +917,6 @@ type UpdateAgentRequest struct {
 	StreamMode *string `json:"stream_mode,omitempty"`
 	// RuntimeVersion selects the runtime for new conversations. Nil preserves the current setting.
 	RuntimeVersion *string `json:"runtime_version,omitempty"`
-	// FactualProtectionMode applies to V2 conversations. Nil preserves the current mode.
-	FactualProtectionMode *string `json:"factual_protection_mode,omitempty"`
 }
 
 // DuplicateAgentRequest is the payload for AgentCase.Duplicate — only the name
@@ -978,11 +974,10 @@ type AgentResponse struct {
 	QueueWindowSeconds              int      `json:"queue_window_seconds"`
 	TransferAgentUUIDs              []string `json:"transfer_agent_uuids"`
 	// StreamMode: "off" | "final" | "natural" (see CreateAgentRequest).
-	StreamMode            string `json:"stream_mode"`
-	RuntimeVersion        string `json:"runtime_version"`
-	FactualProtectionMode string `json:"factual_protection_mode,omitempty"`
-	CreatedAt             string `json:"created_at"`
-	UpdatedAt             string `json:"updated_at"`
+	StreamMode     string `json:"stream_mode"`
+	RuntimeVersion string `json:"runtime_version"`
+	CreatedAt      string `json:"created_at"`
+	UpdatedAt      string `json:"updated_at"`
 }
 
 // ListAgentsResponse is the paginated list of agents for a tenant.
@@ -1567,7 +1562,7 @@ type CreateExternalApiRequest struct {
 	// EmbedThreshold is the char count above which the response is condensed (0 = default 8000).
 	EmbedThreshold int `json:"embed_threshold,omitempty"`
 	TimeoutSecs    int `json:"timeout_secs,omitempty"`
-	// OperationContract carries the optional operation semantics and public evidence projection.
+	// OperationContract carries the optional operation semantics and expected evidence.
 	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
@@ -1586,7 +1581,7 @@ type UpdateExternalApiRequest struct {
 	EmbedThreshold *int                   `json:"embed_threshold,omitempty"`
 	TimeoutSecs    *int                   `json:"timeout_secs,omitempty"`
 	IsActive       *bool                  `json:"is_active,omitempty"`
-	// OperationContract carries the optional operation semantics and public evidence projection.
+	// OperationContract carries the optional operation semantics and expected evidence.
 	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
@@ -1610,7 +1605,7 @@ type ExternalApiResponse struct {
 	IsActive       bool                  `json:"is_active"`
 	CreatedAt      string                `json:"created_at"`
 	UpdatedAt      string                `json:"updated_at"`
-	// OperationContract carries the optional operation semantics and public evidence projection.
+	// OperationContract carries the optional operation semantics and expected evidence.
 	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
