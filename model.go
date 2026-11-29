@@ -850,6 +850,10 @@ type CreateAgentRequest struct {
 	// messages committed at turn boundaries + final). The legacy "off" is no
 	// longer usable: the API normalizes "off"/"" to "final" on write.
 	StreamMode string `json:"stream_mode,omitempty"`
+	// RuntimeVersion selects the runtime for new conversations. Defaults to v1.
+	RuntimeVersion *string `json:"runtime_version,omitempty"`
+	// FactualProtectionMode selects off (default), shadow or enforce for V2.
+	FactualProtectionMode *string `json:"factual_protection_mode,omitempty"`
 }
 
 // UpdateAgentRequest is used for both full (PUT) and partial (PATCH) agent updates.
@@ -915,6 +919,8 @@ type UpdateAgentRequest struct {
 	StreamMode *string `json:"stream_mode,omitempty"`
 	// RuntimeVersion selects the runtime for new conversations. Nil preserves the current setting.
 	RuntimeVersion *string `json:"runtime_version,omitempty"`
+	// FactualProtectionMode applies to V2 conversations. Nil preserves the current mode.
+	FactualProtectionMode *string `json:"factual_protection_mode,omitempty"`
 }
 
 // DuplicateAgentRequest is the payload for AgentCase.Duplicate — only the name
@@ -972,10 +978,11 @@ type AgentResponse struct {
 	QueueWindowSeconds              int      `json:"queue_window_seconds"`
 	TransferAgentUUIDs              []string `json:"transfer_agent_uuids"`
 	// StreamMode: "off" | "final" | "natural" (see CreateAgentRequest).
-	StreamMode     string `json:"stream_mode"`
-	RuntimeVersion string `json:"runtime_version"`
-	CreatedAt      string `json:"created_at"`
-	UpdatedAt      string `json:"updated_at"`
+	StreamMode            string `json:"stream_mode"`
+	RuntimeVersion        string `json:"runtime_version"`
+	FactualProtectionMode string `json:"factual_protection_mode,omitempty"`
+	CreatedAt             string `json:"created_at"`
+	UpdatedAt             string `json:"updated_at"`
 }
 
 // ListAgentsResponse is the paginated list of agents for a tenant.
