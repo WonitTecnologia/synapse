@@ -745,28 +745,9 @@ tool e é interpolado como `{{nome}}` na URL, nos headers ou no corpo, conforme 
 ### Contrato de operação (`operation_contract`)
 
 Os campos `OperationContract` em `CreateExternalApiRequest`, `UpdateExternalApiRequest` e
-`ExternalApiResponse` transportam o objeto JSON opcional `operation_contract`. A API valida
-os caminhos, o critério de sucesso e os campos públicos. O SDK conserva valores numéricos
-exatos em `json.RawMessage`. Na atualização, `nil` preserva o contrato. Para removê-lo,
-envie `json.RawMessage("{}")`.
-
-Exemplo de um contrato para emissão de comprovante de chamado na V2:
-
-```json
-{
-  "domain": "suporte",
-  "verb": "update",
-  "entity": "chamado",
-  "evidence": {"success_path": "$.status", "success_value": "encerrado"},
-  "public_projection": {
-    "entity_path": "$.id",
-    "fields": [{"label": "Chamado", "path": "$.protocolo", "required": true}],
-    "receipt_required": true
-  }
-}
-```
-
-O retorno `{"id":"t-42","protocolo":"SUP-42","status":"encerrado"}` identifica o registro interno `t-42` e fornece o número público `SUP-42` para o comprovante.
+`ExternalApiResponse` transportam o objeto JSON opcional `operation_contract`. O SDK conserva
+valores numéricos exatos em `json.RawMessage`. Na atualização, `nil` preserva o contrato.
+Para removê-lo, envie `json.RawMessage("{}")`.
 
 ### Tipo de corpo (`body_type`)
 
@@ -1326,5 +1307,3 @@ func main() {
 ### Versão de execução do agente
 
 Agentes novos usam `v1` por padrão. Para iniciar em `v2`, informe `CreateAgentRequest.RuntimeVersion` na criação. Agentes duplicados começam em `v1`. Use `UpdateAgentRequest.RuntimeVersion` com `"v2"` ou `"v1"` em `Agent.Update` ou `Agent.Patch` para selecionar o motor de novas conversas. A versão salva vem em `AgentResponse.RuntimeVersion`. Conversas em andamento continuam na versão de criação.
-
-A configuração `FactualProtectionMode` (`factual_protection_mode`) de cada agente se aplica às conversas V2. Em `CreateAgentRequest`, o valor omitido usa `off`. Em `UpdateAgentRequest`, um ponteiro nulo preserva o modo atual. Use `shadow` para observar ou `enforce` para aplicar as regras determinísticas. Consulte a configuração salva em `AgentResponse.FactualProtectionMode`.
