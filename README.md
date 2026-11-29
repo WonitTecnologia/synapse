@@ -744,6 +744,28 @@ tool e é interpolado como `{{nome}}` na URL, nos headers ou no corpo, conforme 
 
 ### Tipo de corpo (`body_type`)
 
+Os campos `OperationContract` em `CreateExternalApiRequest`, `UpdateExternalApiRequest` e
+`ExternalApiResponse` transportam o objeto JSON opcional `operation_contract`. A API valida
+os caminhos, o critério de sucesso e os campos públicos. O SDK conserva valores numéricos
+exatos em `json.RawMessage`. Na atualização, `nil` preserva o contrato. Para removê-lo,
+envie `json.RawMessage("{}")`.
+
+Exemplo de um contrato para emissão de comprovante de chamado na V2:
+
+```json
+{
+  "domain": "suporte",
+  "verb": "update",
+  "entity": "chamado",
+  "evidence": {"success_path": "$.status", "success_value": "encerrado"},
+  "public_projection": {
+    "entity_path": "$.id",
+    "fields": [{"label": "Chamado", "path": "$.id", "required": true}],
+    "receipt_required": true
+  }
+}
+```
+
 O campo `BodyType` (`body_type`) — presente em `CreateExternalApiRequest`,
 `UpdateExternalApiRequest` e `ExternalApiResponse` — define como o executor
 monta o corpo da requisição: `none` | `json` | `multipart` | `form_urlencoded` |

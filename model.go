@@ -1567,6 +1567,8 @@ type CreateExternalApiRequest struct {
 	// EmbedThreshold is the char count above which the response is condensed (0 = default 8000).
 	EmbedThreshold int `json:"embed_threshold,omitempty"`
 	TimeoutSecs    int `json:"timeout_secs,omitempty"`
+	// OperationContract carries the optional operation semantics and public evidence projection.
+	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
 // UpdateExternalApiRequest is the body for partially updating an external API tool.
@@ -1584,6 +1586,8 @@ type UpdateExternalApiRequest struct {
 	EmbedThreshold *int                   `json:"embed_threshold,omitempty"`
 	TimeoutSecs    *int                   `json:"timeout_secs,omitempty"`
 	IsActive       *bool                  `json:"is_active,omitempty"`
+	// OperationContract carries the optional operation semantics and public evidence projection.
+	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
 // ExternalApiResponse describes a registered external API tool.
@@ -1606,6 +1610,8 @@ type ExternalApiResponse struct {
 	IsActive       bool                  `json:"is_active"`
 	CreatedAt      string                `json:"created_at"`
 	UpdatedAt      string                `json:"updated_at"`
+	// OperationContract carries the optional operation semantics and public evidence projection.
+	OperationContract json.RawMessage `json:"operation_contract,omitempty" swaggertype:"object"`
 }
 
 // ExternalApiListResponse is the list of external API tools for a tenant.
