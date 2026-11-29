@@ -742,7 +742,7 @@ em `Parameters` (`ExternalApiParamDef`) vira uma propriedade do JSON Schema da
 tool e é interpolado como `{{nome}}` na URL, nos headers ou no corpo, conforme o
 `Location`.
 
-### Tipo de corpo (`body_type`)
+### Contrato de operação (`operation_contract`)
 
 Os campos `OperationContract` em `CreateExternalApiRequest`, `UpdateExternalApiRequest` e
 `ExternalApiResponse` transportam o objeto JSON opcional `operation_contract`. A API valida
@@ -760,11 +760,15 @@ Exemplo de um contrato para emissão de comprovante de chamado na V2:
   "evidence": {"success_path": "$.status", "success_value": "encerrado"},
   "public_projection": {
     "entity_path": "$.id",
-    "fields": [{"label": "Chamado", "path": "$.id", "required": true}],
+    "fields": [{"label": "Chamado", "path": "$.protocolo", "required": true}],
     "receipt_required": true
   }
 }
 ```
+
+O retorno `{"id":"t-42","protocolo":"SUP-42","status":"encerrado"}` identifica o registro interno `t-42` e fornece o número público `SUP-42` para o comprovante.
+
+### Tipo de corpo (`body_type`)
 
 O campo `BodyType` (`body_type`) — presente em `CreateExternalApiRequest`,
 `UpdateExternalApiRequest` e `ExternalApiResponse` — define como o executor
