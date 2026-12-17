@@ -774,8 +774,14 @@ type CreateAgentRequest struct {
 	TenantUUID  *string `json:"tenant_uuid,omitempty"`
 	Name        string  `json:"name"`
 	Description string  `json:"description,omitempty"`
-	Model       string  `json:"model"`
 	Prompt      string  `json:"prompt"`
+	// ModelPresetUUID selects the preset that defines every model of the agent
+	// (see ModelPresetCase). nil = the recommended global preset.
+	ModelPresetUUID *string `json:"model_preset_uuid,omitempty"`
+	// ModelSpeed is the speed of the preset's main model: "" (standard), "nitro"
+	// (faster, more expensive) or "floor" (cheaper, slower). Rejected when the
+	// model does not offer it — see OpenRouter.ListModelTiers.
+	ModelSpeed *string `json:"model_speed,omitempty"`
 	// CollectionUUIDs enables RAG with one or more indexed collections.
 	// The embedding model is resolved automatically from the first collection's documents.
 	// All collections must use the same embedding model.
@@ -797,10 +803,6 @@ type CreateAgentRequest struct {
 	// recall, update and clear thoughts (e.g. an id returned by an API) within a conversation,
 	// kept in Redis with a per-conversation TTL.
 	ThoughtsEnabled *bool `json:"thoughts_enabled,omitempty"`
-	// ApiArtifactsEnabled enables API Artifacts (pipelines of chained external API
-	// tools) for this agent. When enabled, each active artifact becomes ONE tool
-	// and the APIs that are pipeline nodes stop appearing as individual tools.
-	ApiArtifactsEnabled *bool `json:"api_artifacts_enabled,omitempty"`
 	// EfficiencyDecisionModel is the DECISION model used only to choose efficiency
 	// tags after a transfer or conversation close (OpenRouter Decisions API).
 	EfficiencyDecisionModel string `json:"efficiency_decision_model,omitempty"`
@@ -822,19 +824,6 @@ type CreateAgentRequest struct {
 	// Deprecated: use EfficiencyDecisionFallbackModel.
 	JudgeDecisionFallbackModel string `json:"judge_decision_fallback_model,omitempty"`
 	AcceptFiles                *bool  `json:"accept_files,omitempty"`
-	FileModel                  string `json:"file_model,omitempty"`
-	// Per-content-type model overrides. Empty = fall back to Model (the main,
-	// textual model). When an image/audio attachment arrives, the turn is routed
-	// to the matching model; text-only turns use TextModel when set.
-	TextModel  string `json:"text_model,omitempty"`
-	ImageModel string `json:"image_model,omitempty"`
-	AudioModel string `json:"audio_model,omitempty"`
-	// Per-content-type fallback models. Empty = no fallback. Used when the
-	// turn's model call fails or when the sanitizer blocks the response even
-	// after the retry.
-	TextFallbackModel  string `json:"text_fallback_model,omitempty"`
-	ImageFallbackModel string `json:"image_fallback_model,omitempty"`
-	AudioFallbackModel string `json:"audio_fallback_model,omitempty"`
 	// QueueEnabled enables the message queue (debounce) on /dispatch: messages and
 	// attachments arriving within the time window are buffered and sent to the AI
 	// as ONE concatenated message (each message is still stored individually in the
@@ -850,8 +839,6 @@ type CreateAgentRequest struct {
 	// messages committed at turn boundaries + final). The legacy "off" is no
 	// longer usable: the API normalizes "off"/"" to "final" on write.
 	StreamMode string `json:"stream_mode,omitempty"`
-	// RuntimeVersion selects the runtime for new conversations. Defaults to v1.
-	RuntimeVersion *string `json:"runtime_version,omitempty"`
 }
 
 // UpdateAgentRequest is used for both full (PUT) and partial (PATCH) agent updates.
@@ -860,7 +847,6 @@ type CreateAgentRequest struct {
 type UpdateAgentRequest struct {
 	Name            *string   `json:"name,omitempty"`
 	Description     *string   `json:"description,omitempty"`
-	Model           *string   `json:"model,omitempty"`
 	Prompt          *string   `json:"prompt,omitempty"`
 	CollectionUUIDs *[]string `json:"collection_uuids,omitempty"`
 	MaxContext      *int      `json:"max_context,omitempty"`
@@ -876,8 +862,6 @@ type UpdateAgentRequest struct {
 	ApiToolUUIDs *[]string `json:"api_tool_uuids,omitempty"`
 	// ThoughtsEnabled toggles the agent's working memory ("brain") backed by Redis.
 	ThoughtsEnabled *bool `json:"thoughts_enabled,omitempty"`
-	// ApiArtifactsEnabled toggles API Artifacts (pipelines of chained external API tools).
-	ApiArtifactsEnabled *bool `json:"api_artifacts_enabled,omitempty"`
 	// EfficiencyDecisionModel: nil = no change; "" = use the server default for tagging.
 	EfficiencyDecisionModel *string `json:"efficiency_decision_model,omitempty"`
 	// EfficiencyDecisionFallbackModel: nil = no change; "" = remove the tagging fallback.
@@ -897,12 +881,18 @@ type UpdateAgentRequest struct {
 	// Deprecated: use EfficiencyDecisionFallbackModel.
 	JudgeDecisionFallbackModel *string `json:"judge_decision_fallback_model,omitempty"`
 	AcceptFiles                *bool   `json:"accept_files,omitempty"`
-	FileModel                  *string `json:"file_model,omitempty"`
-	// Per-content-type model overrides. nil = no change; "" = revert to Model.
-	TextModel  *string `json:"text_model,omitempty"`
-	ImageModel *string `json:"image_model,omitempty"`
-	AudioModel *string `json:"audio_model,omitempty"`
-	// Per-content-type fallback models. nil = no change; "" = remove fallback.
+	// ModelPresetUUID: nil = no change. ModelSpeed: nil = keep the current speed
+	// when the model offers it; "" = standard.
+	ModelPresetUUID *string `json:"model_preset_uuid,omitempty"`
+	ModelSpeed      *string `json:"model_speed,omitempty"`
+	// Individual models are accepted only for SYSTEM agents. Tenant agents take
+	// their models from the preset and the API answers 400 to these fields.
+	// nil = no change; "" = revert to Model (or remove the fallback).
+	Model              *string `json:"model,omitempty"`
+	FileModel          *string `json:"file_model,omitempty"`
+	TextModel          *string `json:"text_model,omitempty"`
+	ImageModel         *string `json:"image_model,omitempty"`
+	AudioModel         *string `json:"audio_model,omitempty"`
 	TextFallbackModel  *string `json:"text_fallback_model,omitempty"`
 	ImageFallbackModel *string `json:"image_fallback_model,omitempty"`
 	AudioFallbackModel *string `json:"audio_fallback_model,omitempty"`
@@ -915,8 +905,6 @@ type UpdateAgentRequest struct {
 	// StreamMode: nil = no change; ""/"off" = normalized to "final" (the legacy
 	// "off" is no longer usable). Values: "final" | "natural".
 	StreamMode *string `json:"stream_mode,omitempty"`
-	// RuntimeVersion selects the runtime for new conversations. Nil preserves the current setting.
-	RuntimeVersion *string `json:"runtime_version,omitempty"`
 }
 
 // DuplicateAgentRequest is the payload for AgentCase.Duplicate — only the name
@@ -949,35 +937,47 @@ type AgentResponse struct {
 	ApiToolsEnabled     bool     `json:"api_tools_enabled"`
 	ApiToolUUIDs        []string `json:"api_tool_uuids"`
 	ThoughtsEnabled     bool     `json:"thoughts_enabled"`
-	ApiArtifactsEnabled bool     `json:"api_artifacts_enabled"`
 	// Decision models are used only for efficiency tagging, never for guardrails or judges.
-	EfficiencyDecisionModel         string   `json:"efficiency_decision_model"`
-	EfficiencyDecisionFallbackModel string   `json:"efficiency_decision_fallback_model"`
-	GuardrailInputEnabled           bool     `json:"guardrail_input_enabled"`
-	GuardrailOutputEnabled          bool     `json:"guardrail_output_enabled"`
-	GuardrailTextModel              string   `json:"guardrail_text_model,omitempty"`
-	GuardrailTextFallbackModel      string   `json:"guardrail_text_fallback_model,omitempty"`
-	GuardrailImageModel             string   `json:"guardrail_image_model,omitempty"`
-	GuardrailImageFallbackModel     string   `json:"guardrail_image_fallback_model,omitempty"`
-	GuardrailAudioModel             string   `json:"guardrail_audio_model,omitempty"`
-	GuardrailAudioFallbackModel     string   `json:"guardrail_audio_fallback_model,omitempty"`
-	ActivePromptUUID                string   `json:"active_prompt_uuid,omitempty"`
-	AcceptFiles                     bool     `json:"accept_files"`
-	FileModel                       string   `json:"file_model,omitempty"`
-	TextModel                       string   `json:"text_model,omitempty"`
-	ImageModel                      string   `json:"image_model,omitempty"`
-	AudioModel                      string   `json:"audio_model,omitempty"`
-	TextFallbackModel               string   `json:"text_fallback_model,omitempty"`
-	ImageFallbackModel              string   `json:"image_fallback_model,omitempty"`
-	AudioFallbackModel              string   `json:"audio_fallback_model,omitempty"`
-	QueueEnabled                    bool     `json:"queue_enabled"`
-	QueueWindowSeconds              int      `json:"queue_window_seconds"`
-	TransferAgentUUIDs              []string `json:"transfer_agent_uuids"`
+	EfficiencyDecisionModel         string `json:"efficiency_decision_model"`
+	EfficiencyDecisionFallbackModel string `json:"efficiency_decision_fallback_model"`
+	GuardrailInputEnabled           bool   `json:"guardrail_input_enabled"`
+	GuardrailOutputEnabled          bool   `json:"guardrail_output_enabled"`
+	GuardrailTextModel              string `json:"guardrail_text_model,omitempty"`
+	GuardrailTextFallbackModel      string `json:"guardrail_text_fallback_model,omitempty"`
+	GuardrailImageModel             string `json:"guardrail_image_model,omitempty"`
+	GuardrailImageFallbackModel     string `json:"guardrail_image_fallback_model,omitempty"`
+	GuardrailAudioModel             string `json:"guardrail_audio_model,omitempty"`
+	GuardrailAudioFallbackModel     string `json:"guardrail_audio_fallback_model,omitempty"`
+	ActivePromptUUID                string `json:"active_prompt_uuid,omitempty"`
+	AcceptFiles                     bool   `json:"accept_files"`
+	// ModelPresetUUID and ModelSpeed are the agent's choice; the models below are
+	// the read-only result of it. nil only for system agents.
+	ModelPresetUUID    *string  `json:"model_preset_uuid"`
+	ModelSpeed         string   `json:"model_speed"`
+	FileModel          string   `json:"file_model,omitempty"`
+	TextModel          string   `json:"text_model,omitempty"`
+	ImageModel         string   `json:"image_model,omitempty"`
+	AudioModel         string   `json:"audio_model,omitempty"`
+	TextFallbackModel  string   `json:"text_fallback_model,omitempty"`
+	ImageFallbackModel string   `json:"image_fallback_model,omitempty"`
+	AudioFallbackModel string   `json:"audio_fallback_model,omitempty"`
+	QueueEnabled       bool     `json:"queue_enabled"`
+	QueueWindowSeconds int      `json:"queue_window_seconds"`
+	TransferAgentUUIDs []string `json:"transfer_agent_uuids"`
 	// StreamMode: "off" | "final" | "natural" (see CreateAgentRequest).
-	StreamMode     string `json:"stream_mode"`
+	StreamMode string `json:"stream_mode"`
+	// RuntimeVersion is read-only: "v2" for every tenant agent.
 	RuntimeVersion string `json:"runtime_version"`
 	CreatedAt      string `json:"created_at"`
 	UpdatedAt      string `json:"updated_at"`
+}
+
+// ListAgentsParams holds query parameters for the agent list endpoint.
+type ListAgentsParams struct {
+	// Search filters by part of the agent name, ignoring case and accents (optional).
+	Search string
+	Page   int
+	Size   int
 }
 
 // ListAgentsResponse is the paginated list of agents for a tenant.
@@ -985,97 +985,6 @@ type ListAgentsResponse struct {
 	Agents []AgentResponse `json:"agents"`
 	Page   int             `json:"page"`
 	Size   int             `json:"size"`
-}
-
-// ─── API Artifact ─────────────────────────────────────────────────────────────
-
-// ApiArtifactResponse describes an API Artifact: a per-agent pipeline of chained
-// external API tools. The tenant draws a graph (nodes = the agent's API tools,
-// connections = dependencies) with an executor prompt and a per-node prompt; in
-// chat, each active artifact becomes ONE tool (artefato_<name>) run by an
-// internal executor agent that caches every step's return in Redis per
-// conversation. Requires the agent flag api_artifacts_enabled.
-type ApiArtifactResponse struct {
-	UUID        string `json:"uuid"`
-	TenantUUID  string `json:"tenant_uuid"`
-	AgentUUID   string `json:"agent_uuid"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	// Prompt instructs the internal executor agent on how to follow the flow.
-	Prompt string `json:"prompt"`
-	// FlowData is the graph JSON: {"nodes":[{id, api_tool_uuid, position: {x, y},
-	// data:{label, prompt, when, mappings:[{param, from:{node_id, path}}]}}],
-	// "connections":[{source, target}]}. "position" is builder-only (ignored by
-	// execution); "when" is an optional plain-text execution condition — the
-	// executor's planner only selects the step when it holds for the conversation.
-	FlowData  json.RawMessage `json:"flow_data"`
-	IsActive  bool            `json:"is_active"`
-	NodeCount int             `json:"node_count"`
-	CreatedAt string          `json:"created_at"`
-	UpdatedAt string          `json:"updated_at"`
-}
-
-// ApiArtifactListResponse lists the artifacts of an agent.
-type ApiArtifactListResponse struct {
-	Artifacts []ApiArtifactResponse `json:"artifacts"`
-	Total     int                   `json:"total"`
-}
-
-// CreateApiArtifactRequest is the body for creating an API Artifact.
-// Name must match ^[a-zA-Z0-9_-]{1,64}$ (it becomes the tool artefato_<name>).
-// Every node's api_tool_uuid must reference an API tool linked to the agent and
-// active; the graph must be acyclic and mappings may only read from ancestors.
-type CreateApiArtifactRequest struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description,omitempty"`
-	Prompt      string          `json:"prompt,omitempty"`
-	FlowData    json.RawMessage `json:"flow_data"`
-	// IsActive defaults to false — nothing activates on its own.
-	IsActive *bool `json:"is_active,omitempty"`
-}
-
-// UpdateApiArtifactRequest patches an API Artifact; nil fields are unchanged.
-type UpdateApiArtifactRequest struct {
-	Name        *string          `json:"name,omitempty"`
-	Description *string          `json:"description,omitempty"`
-	Prompt      *string          `json:"prompt,omitempty"`
-	FlowData    *json.RawMessage `json:"flow_data,omitempty"`
-	IsActive    *bool            `json:"is_active,omitempty"`
-}
-
-// ArtifactCacheEntry is one cached step result of an artifact in a conversation
-// (the executor's memory, kept in Redis with a 24h TTL renewed on access).
-type ArtifactCacheEntry struct {
-	ArtifactUUID string         `json:"artifact_uuid"`
-	NodeID       string         `json:"node_id"`
-	Label        string         `json:"label"`
-	ToolName     string         `json:"tool_name"`
-	Params       map[string]any `json:"params"`
-	Response     string         `json:"response"`
-	StatusCode   int            `json:"status_code"`
-	CacheHits    int            `json:"cache_hits"`
-	ExecutedAt   string         `json:"executed_at"`
-}
-
-// ArtifactRunEntry is one execution of an artifact in a conversation — the run
-// journal the executor reads back as [PREVIOUS RUNS] to continue where it left
-// off (last 8 runs per artifact, same Redis hash/TTL as the cache).
-type ArtifactRunEntry struct {
-	ArtifactUUID string `json:"artifact_uuid"`
-	At           string `json:"at"`
-	Objective    string `json:"objective,omitempty"`
-	// Passos holds one "<label>=<status>" per step (executado|cache|pulado|erro).
-	Passos []string `json:"passos"`
-	// Error is the instructive error that stopped the pipeline (empty on success).
-	Error string `json:"error,omitempty"`
-}
-
-// ArtifactCacheResponse lists the cached artifact steps of a conversation and
-// the run journal (Runs, oldest first) of its artifacts.
-type ArtifactCacheResponse struct {
-	Entries []ArtifactCacheEntry `json:"entries"`
-	Runs    []ArtifactRunEntry   `json:"runs"`
-	Total   int                  `json:"total"`
 }
 
 // ChatAttachment carries a file/media to be analysed by an agent that accepts attachments.

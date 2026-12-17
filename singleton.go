@@ -109,9 +109,9 @@ type Client struct {
 	// ExternalApi covers external API tool management (raw HTTP APIs as agent tools).
 	ExternalApi ExternalApiCase
 
-	// ApiArtifact covers API Artifacts — per-agent pipelines of chained external
-	// API tools with per-step prompts and a per-conversation Redis cache.
-	ApiArtifact ApiArtifactCase
+	// ModelPreset covers the AI model presets used by every tenant agent: global
+	// ones (managed by SYSTEM_ADMIN) and the ones each tenant creates.
+	ModelPreset ModelPresetCase
 
 	// Classification covers the custom efficiency classifications of an agent
 	// (labels with automatic action applied at the end of an attendance).
@@ -176,7 +176,7 @@ func NewClient(token string, opts *Options) (*Client, error) {
 		Swarm:          newSwarmClient(hc),
 		Mcp:            newMcpClient(hc),
 		ExternalApi:    newExternalApiClient(hc),
-		ApiArtifact:    newApiArtifactClient(hc),
+		ModelPreset:    newModelPresetClient(hc),
 		Classification: newClassificationClient(hc),
 		Monitor:        newMonitorClient(hc),
 		ChatStream:     newChatStreamClient(hc),
