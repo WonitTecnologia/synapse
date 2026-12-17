@@ -768,6 +768,28 @@ type ListDocumentsParams struct {
 
 // ─── Agent ────────────────────────────────────────────────────────────────────
 
+// Roles of the models in an agent's package, used as keys of ModelSettings.
+const (
+	ModelRoleText          = "model"
+	ModelRoleTextFallback  = "fallback_model"
+	ModelRoleImage         = "image_model"
+	ModelRoleImageFallback = "image_fallback_model"
+	ModelRoleAudio         = "audio_model"
+	ModelRoleAudioFallback = "audio_fallback_model"
+)
+
+// ModelSetting adjusts one model of the package. nil = keep the current value.
+type ModelSetting struct {
+	// Speed: "" (standard), "nitro" (faster, more expensive) or "floor" (cheaper,
+	// slower). Rejected when the model does not offer it.
+	Speed *string `json:"speed,omitempty"`
+	// Temperature ranges 0.0 – 0.7. Rejected when the model does not accept it.
+	Temperature *float64 `json:"temperature,omitempty"`
+}
+
+// ModelSettings maps a model role (ModelRole* constants) to its settings.
+type ModelSettings map[string]ModelSetting
+
 // CreateAgentRequest is the body for creating an AI agent.
 type CreateAgentRequest struct {
 	// TenantUUID is required when the caller is SYSTEM_ADMIN; ignored for other roles.
@@ -782,6 +804,9 @@ type CreateAgentRequest struct {
 	// (faster, more expensive) or "floor" (cheaper, slower). Rejected when the
 	// model does not offer it — see OpenRouter.ListModelTiers.
 	ModelSpeed *string `json:"model_speed,omitempty"`
+	// ModelSettings adjusts speed and temperature per model of the package. It
+	// takes precedence over ModelSpeed and Temperature.
+	ModelSettings ModelSettings `json:"model_settings,omitempty"`
 	// CollectionUUIDs enables RAG with one or more indexed collections.
 	// The embedding model is resolved automatically from the first collection's documents.
 	// All collections must use the same embedding model.
@@ -885,6 +910,9 @@ type UpdateAgentRequest struct {
 	// when the model offers it; "" = standard.
 	ModelPresetUUID *string `json:"model_preset_uuid,omitempty"`
 	ModelSpeed      *string `json:"model_speed,omitempty"`
+	// ModelSettings changes only the roles sent. Without it, Temperature applies to
+	// every model of the package.
+	ModelSettings ModelSettings `json:"model_settings,omitempty"`
 	// Individual models are accepted only for SYSTEM agents. Tenant agents take
 	// their models from the preset and the API answers 400 to these fields.
 	// nil = no change; "" = revert to Model (or remove the fallback).
@@ -952,18 +980,21 @@ type AgentResponse struct {
 	AcceptFiles                     bool   `json:"accept_files"`
 	// ModelPresetUUID and ModelSpeed are the agent's choice; the models below are
 	// the read-only result of it. nil only for system agents.
-	ModelPresetUUID    *string  `json:"model_preset_uuid"`
-	ModelSpeed         string   `json:"model_speed"`
-	FileModel          string   `json:"file_model,omitempty"`
-	TextModel          string   `json:"text_model,omitempty"`
-	ImageModel         string   `json:"image_model,omitempty"`
-	AudioModel         string   `json:"audio_model,omitempty"`
-	TextFallbackModel  string   `json:"text_fallback_model,omitempty"`
-	ImageFallbackModel string   `json:"image_fallback_model,omitempty"`
-	AudioFallbackModel string   `json:"audio_fallback_model,omitempty"`
-	QueueEnabled       bool     `json:"queue_enabled"`
-	QueueWindowSeconds int      `json:"queue_window_seconds"`
-	TransferAgentUUIDs []string `json:"transfer_agent_uuids"`
+	ModelPresetUUID *string `json:"model_preset_uuid"`
+	ModelSpeed      string  `json:"model_speed"`
+	// ModelSettings holds the values in effect for each model of the package.
+	// Empty for system agents.
+	ModelSettings      ModelSettings `json:"model_settings,omitempty"`
+	FileModel          string        `json:"file_model,omitempty"`
+	TextModel          string        `json:"text_model,omitempty"`
+	ImageModel         string        `json:"image_model,omitempty"`
+	AudioModel         string        `json:"audio_model,omitempty"`
+	TextFallbackModel  string        `json:"text_fallback_model,omitempty"`
+	ImageFallbackModel string        `json:"image_fallback_model,omitempty"`
+	AudioFallbackModel string        `json:"audio_fallback_model,omitempty"`
+	QueueEnabled       bool          `json:"queue_enabled"`
+	QueueWindowSeconds int           `json:"queue_window_seconds"`
+	TransferAgentUUIDs []string      `json:"transfer_agent_uuids"`
 	// StreamMode: "off" | "final" | "natural" (see CreateAgentRequest).
 	StreamMode string `json:"stream_mode"`
 	// RuntimeVersion is read-only: "v2" for every tenant agent.

@@ -435,7 +435,8 @@ O `AgentResponse` traz o campo `TemperatureEnabled` (`temperature_enabled`),
 gerenciado pelo sistema e calculado do catálogo OpenRouter: `true` por
 padrão; `false` quando o modelo configurado no agente não aceita o parâmetro
 `temperature` — nesse caso a temperature configurada **não é enviada** nas
-chamadas ao modelo. Vale para agentes comuns e de sistema. Requests de
+chamadas a esse modelo. O campo descreve só o modelo principal de texto: nas
+conversas V2, cada modelo do pacote recebe a temperature apenas se a aceitar. Vale para agentes comuns e de sistema. Requests de
 create/update não enviam o campo (o backend o ignora/recalcula); para saber
 de antemão se um modelo aceita temperature, consulte `SupportedParameters`
 em [`OpenRouter.ListModels`](#parâmetros-suportados-por-modelo).
@@ -828,6 +829,20 @@ if apiErr, ok := synapse.AsAPIError(err); ok && errors.Is(err, synapse.ErrConfli
 ```
 
 `SYSTEM_ADMIN` gerencia os globais; o tenant gerencia só os seus.
+
+A partir da **v0.0.95**, cada modelo do pacote, inclusive a reserva, tem velocidade e temperatura próprias:
+
+```go
+nitro, baixa := "nitro", 0.1
+_, err = client.Agent.Update(ctx, agentUUID, synapse.UpdateAgentRequest{
+    ModelSettings: synapse.ModelSettings{
+        synapse.ModelRoleText:  {Speed: &nitro},       // só se o modelo a oferecer
+        synapse.ModelRoleAudio: {Temperature: &baixa}, // só se o modelo aceitar
+    },
+})
+```
+
+Papel ou campo ausente mantém o valor atual, e o ajuste que o modelo não permite volta com 400. A resposta traz os valores em vigor nos seis papéis. Sem `ModelSettings`, `Temperature` vale para todos os modelos, e `ModelSpeed` vale para o texto, com a reserva e a imagem acompanhando quando oferecem a velocidade.
 
 **Removido na v0.0.94:** `client.ApiArtifact`, `ApiArtifactsEnabled` e `RuntimeVersion` nas requisições de agente.
 
