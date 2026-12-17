@@ -60,6 +60,10 @@ type APIError struct {
 
 	// Causes holds field-level validation errors when applicable.
 	Causes []RestErrCause `json:"causes"`
+
+	// ModelPresetUsage tells who still uses a model preset. Filled only in the 409
+	// answered by ModelPreset.Delete (Err == "preset_in_use").
+	ModelPresetUsage
 }
 
 func (e *APIError) Error() string {

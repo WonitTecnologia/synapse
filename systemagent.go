@@ -70,7 +70,6 @@ type CreateSystemAgentRequest struct {
 	ApiToolsEnabled     *bool    `json:"api_tools_enabled,omitempty"`
 	ApiToolUUIDs        []string `json:"api_tool_uuids,omitempty"`
 	ThoughtsEnabled     *bool    `json:"thoughts_enabled,omitempty"`
-	ApiArtifactsEnabled *bool    `json:"api_artifacts_enabled,omitempty"`
 	AcceptFiles         *bool    `json:"accept_files,omitempty"`
 	FileModel           string   `json:"file_model,omitempty"`
 	TextModel           string   `json:"text_model,omitempty"`

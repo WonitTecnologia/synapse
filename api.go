@@ -180,14 +180,9 @@ const (
 	pathExternalApiToggle = "/api/external-apis/%s/toggle"
 )
 
-// ─── API Artifact paths ───────────────────────────────────────────────────────
-// Formatted with the agent UUID (and the artifact UUID where applicable).
-const (
-	pathAgentArtifacts      = "/api/agent/application/agent/%s/artifacts"
-	pathAgentArtifact       = "/api/agent/application/agent/%s/artifacts/%s"
-	pathAgentArtifactToggle = "/api/agent/application/agent/%s/artifacts/%s/toggle"
-	pathAgentArtifactCache  = "/api/agent/application/agent/%s/artifact-cache"
-)
+// ─── Model Preset paths ───────────────────────────────────────────────────────
+
+const pathModelPreset = "/api/agent/domain/model-preset"
 
 // ─── Efficiency Classification paths ──────────────────────────────────────────
 // Formatados com o UUID do agente (e o UUID da classificação, quando aplicável).

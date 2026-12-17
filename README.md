@@ -80,6 +80,7 @@ client, err := synapse.NewClient("seu-token", &synapse.Options{
 | `client.Swarm`       | `SwarmCase`       | Modo Swarm do Construtor — estado (por swarm ou por conversa), trace do subagente e controle (stop/pause/resume) ([ver seção](#swarm-modo-swarm-do-construtor)) |
 | `client.Mcp`         | `McpCase`         | Integrações MCP (Model Context Protocol)         |
 | `client.ExternalApi` | `ExternalApiCase` | APIs externas (HTTP cruas) como tools do agente ([ver seção](#external-apis-api-tools)) |
+| `client.ModelPreset` | `ModelPresetCase` | Presets de modelos de IA: globais e do tenant ([ver seção](#presets-de-modelos)) |
 | `client.Classification` | `ClassificationCase` | Classificações de eficiência personalizadas por agente ([ver seção](#classificações-de-eficiência)) |
 | `client.Monitor`     | `MonitorCase`     | **WebSocket de monitoramento** — stream de eventos do agente em tempo real ([ver seção](#websocket-de-monitoramento-monitor)) |
 | `client.ChatStream`  | `ChatStreamCase`  | **WebSocket de chat** — conversa bidirecional com agentes em tempo real ([ver seção](#websocket-de-chat-chatstream)) |
@@ -439,6 +440,20 @@ create/update não enviam o campo (o backend o ignora/recalcula); para saber
 de antemão se um modelo aceita temperature, consulte `SupportedParameters`
 em [`OpenRouter.ListModels`](#parâmetros-suportados-por-modelo).
 
+### Listar e buscar agentes
+
+`client.Agent.List` retorna a lista paginada de agentes. Para buscar pelo nome, use
+`client.Agent.ListFiltered`: `Search` aceita parte do nome e ignora maiúsculas e
+acentos; vazio, o resultado é o mesmo de `List`.
+
+```go
+resp, err := client.Agent.ListFiltered(ctx, synapse.ListAgentsParams{
+    Search: "recepcao", // encontra "Recepção Matriz"
+    Page:   1,
+    Size:   20,
+})
+```
+
 ### Listar conversas
 
 `client.Agent.ListConversations` retorna a lista paginada de conversas
@@ -461,7 +476,6 @@ de UUIDs dos agentes para os quais ele pode transferir a conversa:
 ```go
 resp, err := client.Agent.Create(ctx, synapse.CreateAgentRequest{
     Name:               "Atendente N1",
-    Model:              "openai/gpt-4o-mini",
     Prompt:             "...",
     TransferAgentUUIDs: []string{"uuid-do-agente-n2"},
 })
@@ -775,6 +789,47 @@ parâmetro `file` aparece ao LLM como `string` (URL), com descrição orientando
 que o valor deve ser a URL de um arquivo — por exemplo, a URL de mídia de um
 anexo recebido na conversa. O executor baixa essa URL e a anexa como binário no
 campo de arquivo do multipart (também aceita valores `data:...;base64,...`).
+
+---
+
+## Presets de modelos
+
+A partir da **v0.0.94**, os modelos de um agente de tenant vêm de um **preset**: principal e reserva para texto, imagem e áudio. Modelos avulsos (`Model`, `ImageModel`...) são recusados com 400 e valem só para agentes de sistema.
+
+```go
+presets, err := client.ModelPreset.List(ctx) // globais ativos + os do tenant
+
+turbo := "nitro" // "" = padrão, "floor" = econômico
+agente, err := client.Agent.Create(ctx, synapse.CreateAgentRequest{
+    Name:            "Recepção",
+    Prompt:          "...",
+    ModelPresetUUID: &presets.Presets[0].UUID, // nil = o preset sugerido
+    ModelSpeed:      &turbo,                   // só se o modelo principal a oferecer
+})
+```
+
+| Método | Rota | Observação |
+|---|---|---|
+| `List(ctx)` | `GET /api/agent/domain/model-preset` | Com token `SYSTEM_ADMIN`, só os globais, com a contagem de agentes e tenants |
+| `Get(ctx, uuid)` | `GET .../{uuid}` | |
+| `Create(ctx, req)` | `POST ...` | Confere os seis modelos no OpenRouter |
+| `Update(ctx, uuid, req)` | `PUT .../{uuid}` | Atualiza também todos os agentes que usam o preset |
+| `Delete(ctx, uuid)` | `DELETE .../{uuid}` | 409 enquanto houver agentes usando |
+
+Ao excluir um preset em uso, o erro traz os agentes:
+
+```go
+err := client.ModelPreset.Delete(ctx, uuid)
+if apiErr, ok := synapse.AsAPIError(err); ok && errors.Is(err, synapse.ErrConflict) {
+    for _, a := range apiErr.Agents {
+        fmt.Println(a.Name)
+    }
+}
+```
+
+`SYSTEM_ADMIN` gerencia os globais; o tenant gerencia só os seus.
+
+**Removido na v0.0.94:** `client.ApiArtifact`, `ApiArtifactsEnabled` e `RuntimeVersion` nas requisições de agente.
 
 ---
 
@@ -1306,4 +1361,4 @@ func main() {
 
 ### Versão de execução do agente
 
-Agentes novos usam `v1` por padrão. Para iniciar em `v2`, informe `CreateAgentRequest.RuntimeVersion` na criação. Agentes duplicados começam em `v1`. Use `UpdateAgentRequest.RuntimeVersion` com `"v2"` ou `"v1"` em `Agent.Update` ou `Agent.Patch` para selecionar o motor de novas conversas. A versão salva vem em `AgentResponse.RuntimeVersion`. Conversas em andamento continuam na versão de criação.
+Todo agente de tenant usa a V2. `AgentResponse.RuntimeVersion` é só leitura. Conversas abertas na V1 terminam nela.
